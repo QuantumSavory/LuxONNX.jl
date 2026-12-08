@@ -26,3 +26,11 @@ end
     samples = (randn(rng, Float32, 5, 2, 3, 4), randn(rng, Float32, 5, 2, 3, 4))
     @test compare(model, samples, ps, calibrated)
 end
+
+@testset "BatchNorm rounds epsilon to the input precision" begin
+    layer = BatchNorm(2; epsilon=1f-8)
+    ps, st = Lux.setup(Xoshiro(43), layer)
+    st.running_var .= 0
+    x = ones(Float16, 2, 3)
+    @test compare(layer, (x, -x), Lux.f16(ps), Lux.f16(st))
+end

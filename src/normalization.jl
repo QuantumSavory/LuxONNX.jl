@@ -5,7 +5,7 @@ function lower!(g, layer::Lux.BatchNorm, x::Value{T}, ps, st) where {T}
     bias = weight!(g, x, Bool(layer.affine) ? ps.bias : zeros(T, layer.chs))
     mean = weight!(g, x, st.running_mean)
     variance = weight!(g, x, st.running_var)
-    y = node!(g, "BatchNormalization", x, scale, bias, mean, variance; epsilon=Float32(layer.epsilon))
+    y = node!(g, "BatchNormalization", x, scale, bias, mean, variance; epsilon=T(layer.epsilon))
     return activation!(g, layer.activation, y)
 end
 
