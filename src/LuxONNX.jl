@@ -32,6 +32,7 @@ end
 
 lower!(g, ::Lux.NoOpLayer, x, ps, st) = x
 include("layers.jl")
+include("spatial.jl")
 
 
 """
