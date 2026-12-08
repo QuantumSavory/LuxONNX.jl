@@ -18,12 +18,12 @@ struct Graph
     initializers::Vector{ONNX.TensorProto}
 end
 
-function node!(g, op, x::Value{T}, rest::Value...; attrs...) where {T}
+function node!(g, op, x::Value{T}, rest::Value...; outtype=T, attrs...) where {T}
     name = "v$(length(g.nodes) + 1)"
     attribute = [ONNX.AttributeProto(string(k), v) for (k, v) in pairs(attrs)]
     push!(g.nodes, ONNX.NodeProto(; op_type=op, input=[x.name, (r.name for r in rest)...],
                                   output=[name], attribute))
-    return Value{T}(name)
+    return Value{outtype}(name)
 end
 
 function lower!(g, layer, x, ps, st)
@@ -32,6 +32,7 @@ end
 
 lower!(g, ::Lux.NoOpLayer, x, ps, st) = x
 include("layers.jl")
+include("embedding.jl")
 include("spatial.jl")
 
 
