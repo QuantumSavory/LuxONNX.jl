@@ -21,3 +21,20 @@ end
     @test compare(only(model.decoders), latents, only(model._ps[].decoders), only(model._st[].decoders);
         reference=z -> GMP.decode(protocol, z))
 end
+
+@testset "Diffusion denoiser with sinusoidal time conditioning" begin
+    Random.seed!(31)
+    diffusion = GMP.DiffusionModel(3, 5; res_net_layers=2, hidden_layers=1, hidden_layer_size=7)
+    denoise = diffusion.denoiser_model
+    x = randn(Float32, 3, 4)
+    time = Float32[1, 3, 4, 5]
+    prediction = denoise(x, time)
+    @test size(prediction) == size(x)
+    @test prediction != denoise(x, reverse(time))
+
+    model = Lux.WrappedFunction(splat(denoise))
+    ps, st = Lux.setup(Random.default_rng(), model)
+    mktempdir() do dir
+        @test_throws "WrappedFunction" LuxONNX.export_onnx(joinpath(dir, "denoiser.onnx"), model, (x, time), ps, st)
+    end
+end
