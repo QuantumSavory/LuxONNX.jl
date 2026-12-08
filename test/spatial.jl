@@ -18,3 +18,19 @@ end
     samples = ntuple(_ -> randn(rng, Float32, 5, 5, 1, 2), 2)
     @test compare(model, samples, ps, st)
 end
+
+@testset "Padded pooling windows" begin
+    rng = Xoshiro(309)
+    samples = ntuple(_ -> randn(rng, Float32, 8, 7, 2, 2), 2)
+    for model in (
+        Lux.MaxPool((3, 2); stride=(2, 1), dilation=(1, 2), pad=(1, 0, 1, 0)),
+        Lux.Chain(Lux.MeanPool((2, 3); stride=(1, 2), pad=(0, 1, 1, 0)),
+            Lux.FlattenLayer(), Lux.Dense(48 => 3)),
+    )
+        ps, st = Lux.setup(rng, model)
+        @test compare(model, samples, ps, st)
+    end
+    model = Lux.MeanPool((2, 3); dilation=(1, 2))
+    ps, st = Lux.setup(rng, model)
+    @test_throws ArgumentError export_onnx(tempname(), model, first(samples), ps, st)
+end
