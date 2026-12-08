@@ -20,6 +20,10 @@ function activation!(g, f, x)
         require_type(x, "Relu", (floats..., Int8, Int16, Int32, Int64))
         return node!(g, "Relu", x)
     end
+    if f === Lux.swish
+        require_type(x, "Sigmoid", floats)
+        return node!(g, "Mul", x, node!(g, "Sigmoid", x))
+    end
     if f === tanh || f === Lux.sigmoid
         op = f === tanh ? "Tanh" : "Sigmoid"
         require_type(x, op, floats)
