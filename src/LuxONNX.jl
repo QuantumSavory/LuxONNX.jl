@@ -1,9 +1,13 @@
 module LuxONNX
 
+using BFloat16s: BFloat16
+using ProtoBuf: OneOf
 import Lux
 import ONNXLowLevel as ONNX
 
 export export_onnx
+
+include("tensors.jl")
 
 struct Value{T}
     name::String
@@ -28,9 +32,6 @@ end
 
 lower!(g, ::Lux.NoOpLayer, x, ps, st) = x
 
-function value_info(name, a)
-    return ONNX.ValueInfoProto(name, eltype(a), collect(reverse(size(a))))
-end
 
 """
     export_onnx(path, model, x, ps, st)
@@ -38,12 +39,14 @@ end
 Write a fixed-shape inference graph using example input `x` and frozen parameters and state.
 ONNX tensor dimensions are in reverse Julia order.
 """
-function export_onnx(path::AbstractString, model, x::AbstractArray, ps, st)
+function export_onnx(path::AbstractString, model, x::Union{AbstractArray, Number, AbstractString}, ps, st)
     g = Graph(ONNX.NodeProto[], ONNX.TensorProto[])
     state = Lux.testmode(st)
-    input = value_info("input", x)
-    result = lower!(g, model, Value{eltype(x)}("input"), ps, state)
-    y, _ = Lux.apply(model, x, ps, state)
+    sample = asarray(x)
+    input = value_info("input", sample)
+    result = lower!(g, model, Value{eltype(sample)}("input"), ps, state)
+    prediction, _ = Lux.apply(model, x, ps, state)
+    y = asarray(prediction)
     result isa Value{eltype(y)} || throw(ArgumentError("incompatible output type $(eltype(y))"))
     push!(g.nodes, ONNX.NodeProto(; op_type="Identity", input=[result.name], output=["output"]))
     graph = ONNX.GraphProto(; name="Lux", input=[input], output=[value_info("output", y)],

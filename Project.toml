@@ -3,10 +3,14 @@ uuid = "8193ea66-8175-4e7b-bd2a-e1010bb748de"
 version = "0.1.0"
 
 [deps]
+BFloat16s = "ab4f0b2a-ad5b-11e8-123f-65d77653426b"
+ProtoBuf = "3349acd9-ac6a-5e09-bcdb-63829b23a429"
 Lux = "b2108857-7c20-44ae-9111-449ecde12c47"
 ONNXLowLevel = "26bbae53-793e-4dc4-8f6d-18bb7d98adf6"
 
 [compat]
+BFloat16s = "0.6"
+ProtoBuf = "1"
 Lux = "1.33"
 ONNXLowLevel = "1"
 julia = "1.13"
