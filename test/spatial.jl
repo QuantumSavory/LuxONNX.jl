@@ -34,3 +34,20 @@ end
     ps, st = Lux.setup(rng, model)
     @test_throws ArgumentError export_onnx(tempname(), model, first(samples), ps, st)
 end
+
+@testset "Spatial operators across scalar types" begin
+    rng = Xoshiro(310)
+    model = Lux.Chain(Lux.Conv((3,), 1 => 2), Lux.MeanPool((2,)))
+    ps, st = Lux.setup(rng, model)
+    samples = ntuple(_ -> randn(rng, Float32, 7, 1, 2), 2)
+    @test compare(model, Lux.f16(samples), Lux.f16(ps), st; rtol=0.005, atol=0.001)
+    # ONNX Runtime's CPU provider has no double-precision Conv or AveragePool kernel.
+    @test compare(model, Lux.f64(samples), Lux.f64(ps), st; backend=:reference, atol=1e-12)
+
+    model = Lux.MaxPool((2,))
+    ps, st = Lux.setup(rng, model)
+    for T in (Int8, UInt8)
+        samples = ntuple(_ -> rand(rng, T, 7, 2, 3), 2)
+        @test compare(model, samples, ps, st)
+    end
+end
