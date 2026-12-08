@@ -38,23 +38,37 @@ include("embedding.jl")
 include("spatial.jl")
 
 
+ports(x) = (x,)
+ports(x::Tuple) = x
+portname(base, i, n) = n == 1 ? base : "$(base)_$i"
+
 """
     export_onnx(path, model, x, ps, st)
 
-Write a fixed-shape inference graph using example input `x` and frozen parameters and state.
-ONNX tensor dimensions are in reverse Julia order.
+Write a fixed-shape inference graph for tensor or tuple input `x`.
+Freeze parameters and test-mode state. ONNX tensor axes are in reverse Julia order.
 """
-function export_onnx(path::AbstractString, model, x::Union{AbstractArray, Number, AbstractString}, ps, st)
+function export_onnx(path::AbstractString, model, x, ps, st)
     g = Graph(ONNX.NodeProto[], ONNX.TensorProto[])
     state = Lux.testmode(st)
-    sample = asarray(x)
-    input = value_info("input", sample)
-    result = lower!(g, model, Value{eltype(sample)}("input"), ps, state)
+    samples = map(asarray, ports(x))
+    names = ntuple(i -> portname("input", i, length(samples)), length(samples))
+    inputs = map(value_info, names, samples)
+    values = map((name, a) -> Value{eltype(a)}(name), names, samples)
+    result = lower!(g, model, x isa Tuple ? values : only(values), ps, state)
+
     prediction, _ = Lux.apply(model, x, ps, state)
-    y = asarray(prediction)
-    result isa Value{eltype(y)} || throw(ArgumentError("incompatible output type $(eltype(y))"))
-    push!(g.nodes, ONNX.NodeProto(; op_type="Identity", input=[result.name], output=["output"]))
-    graph = ONNX.GraphProto(; name="Lux", input=[input], output=[value_info("output", y)],
+    ys = map(asarray, ports(prediction))
+    results = ports(result)
+    length(ys) == length(results) || throw(ArgumentError("incompatible output count"))
+    outputs = map(eachindex(ys)) do i
+        y, value = ys[i], results[i]
+        value isa Value{eltype(y)} || throw(ArgumentError("incompatible output type $(eltype(y))"))
+        name = portname("output", i, length(ys))
+        push!(g.nodes, ONNX.NodeProto(; op_type="Identity", input=[value.name], output=[name]))
+        return value_info(name, y)
+    end
+    graph = ONNX.GraphProto(; name="Lux", input=collect(inputs), output=outputs,
                             node=g.nodes, initializer=g.initializers)
     model_proto = ONNX.ModelProto(; graph, ir_version=8, producer_name="LuxONNX.jl",
                                   opset_import=[ONNX.OperatorSetIdProto(; version=18)])
