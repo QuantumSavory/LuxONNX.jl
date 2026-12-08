@@ -12,3 +12,17 @@
         @test_throws "track_stats=true" LuxONNX.export_onnx(joinpath(dir, "untracked.onnx"), untracked, first(samples), ps, st)
     end
 end
+
+@testset "Calibrated residual block in inference mode" begin
+    rng = Xoshiro(41)
+    branch = Lux.Chain(; norm=Lux.BatchNorm(3, Lux.relu; epsilon=0.04f0), dropout=Lux.Dropout(0.6f0))
+    model = Lux.SkipConnection(branch, +)
+    ps, st = Lux.setup(rng, model)
+    ps.norm.scale .= Float32[-1.5, 0.25, 1.25]
+    ps.norm.bias .= Float32[0.75, -0.5, 0.25]
+
+    calibration = 4f0 .* randn(rng, Float32, 5, 2, 3, 4) .+ 3f0
+    _, calibrated = model(calibration, ps, st)
+    samples = (randn(rng, Float32, 5, 2, 3, 4), randn(rng, Float32, 5, 2, 3, 4))
+    @test compare(model, samples, ps, calibrated)
+end

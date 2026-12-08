@@ -8,3 +8,5 @@ function lower!(g, layer::Lux.BatchNorm, x::Value{T}, ps, st) where {T}
     y = node!(g, "BatchNormalization", x, scale, bias, mean, variance; epsilon=Float32(layer.epsilon))
     return activation!(g, layer.activation, y)
 end
+
+lower!(g, ::Lux.Dropout, x::Value, ps, st) = x
