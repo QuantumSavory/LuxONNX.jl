@@ -77,3 +77,25 @@ two-input denoiser in Julia and checks that export reports the unsupported
 wrapped function. Its sinusoidal time embedding and residual loop are Julia
 code and require tracing or an explicit graph representation.
 [Upstream models](https://github.com/JoseRodriguezRomero/GenerativeModelProtocols.jl/tree/4c296aecc8c8bece0c0a40c60da8a3c8b937dbf8/src)
+
+## Original generation prompt
+
+Create a new Julia package that implements ONNX exports for Lux.jl. There seems to be an existing Flux.jl package for the same purpose that you can use as an initial reference, but you do not need to commit to its design if there are better alternatives. To do so prepare the following harness:
+
+- a script that can load ONNX exports and run them on mock input data and compare the output to the original Lux.jl implementation of whatever was being originally exported to ONNX.
+
+Test the resulting package on increasingly complicated Lux.jl models, not only on simple neural networks. Once your initial attempts at such tests are done, continue with explicitly testing models from https://github.com/JoseRodriguezRomero/GenerativeModelProtocols.jl . All of these tests should be neatly structured in the test suite of the package, containing the harness for comparisons between ONNX and the original Lux.jl.
+
+Once the complexity of the codebase reaches a point where unidiomatic hacks are necessary, stop and report the underlying issue. The elegance and simplicity of the codebase is paramount.
+
+Make sure that all scalar data types that are idiomatic are supported.
+
+Have documentation of various APIs be minimal and techical, with very simple docstrings.
+
+Heavily use subagents for subtasks in order to preserve context. 
+
+Structure the commit history (and the various tests that are being added one by one and the various fixes related to correcting discovered issues) as a pleasant to read narrative that clearly shows the incremental nature of adding missing features and capabilities. Stop and report if a particular difficulty appears that would make the codebase complicated and hacky.
+
+Use uv if you need access to python. Use julia (already installed the latest stable version). Do not bother supporting julia versions older than 1.13.
+
+Do not hesitate pursuing tricks like converting Lux to another format that can then be more easily converted to ONNX.
