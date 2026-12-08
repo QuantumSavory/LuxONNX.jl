@@ -34,8 +34,12 @@ end
 
 function lower!(g, layer::Lux.Dense, x, ps, st)
     require_type(x, "MatMul", (floats..., Int32, Int64, UInt32, UInt64))
-    w = weight!(g, x, ps.weight)
-    y = node!(g, "MatMul", x, w)
+    # A single feature can also arrive as a rank-zero tensor in Lux.
+    y = if size(ps.weight, 2) == 1
+        node!(g, "Mul", x, weight!(g, x, vec(ps.weight)))
+    else
+        node!(g, "MatMul", x, weight!(g, x, ps.weight))
+    end
     if hasproperty(ps, :bias)
         y = node!(g, "Add", y, weight!(g, x, vec(ps.bias)))
     end

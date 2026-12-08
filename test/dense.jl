@@ -22,3 +22,12 @@ end
     @test_throws "MatMul" export_onnx(tempname(), model, ones(ComplexF32, 2),
         (; weight=ones(ComplexF32, 3, 2)), st)
 end
+
+@testset "Single-feature dense layer" begin
+    rng = Xoshiro(42)
+    model = Dense(1 => 3)
+    ps, st = Lux.setup(rng, model)
+    for dims in ((), (1, 4, 2))
+        @test compare(model, ntuple(_ -> randn(rng, Float32, dims), 2), ps, st)
+    end
+end
