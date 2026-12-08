@@ -31,6 +31,7 @@ function lower!(g, layer, x, ps, st)
 end
 
 lower!(g, ::Lux.NoOpLayer, x, ps, st) = x
+include("layers.jl")
 
 
 """

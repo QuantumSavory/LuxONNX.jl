@@ -6,3 +6,4 @@ using LuxONNX
 include("harness.jl")
 include("identity.jl")
 include("scalars.jl")
+include("dense.jl")
