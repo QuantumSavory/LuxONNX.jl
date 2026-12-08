@@ -14,25 +14,24 @@ function fixture_tensor(x::AbstractArray{BFloat16})
     )
 end
 
-function write_fixture(path, x)
-    tensor = fixture_tensor(x isa AbstractArray ? x : fill(x))
-    open(path, "w") do io
-        encode(ProtoEncoder(io), tensor)
+function write_fixtures(dataset, prefix, values)
+    tensors = values isa Tuple ? values : (values,)
+    for (i, x) in enumerate(tensors)
+        tensor = fixture_tensor(x isa AbstractArray ? x : fill(x))
+        open(joinpath(dataset, "$(prefix)_$(i - 1).pb"), "w") do io
+            encode(ProtoEncoder(io), tensor)
+        end
     end
 end
 
-"""Compare a saved ONNX graph with `reference(x)` for each input tensor."""
+"""Compare a saved ONNX graph with `reference(x)` on tensors or flat tuples of tensors."""
 function compare_export(path, samples, reference; backend=:runtime, rtol=1e-5, atol=1e-6)
     isempty(samples) && throw(ArgumentError("provide at least one sample"))
     mktempdir() do dir
         datasets = map(enumerate(samples)) do (i, x)
             dataset = mkdir(joinpath(dir, "test_data_set_$(i - 1)"))
-            write_fixture(joinpath(dataset, "input_0.pb"), x)
-            result = reference(x)
-            outputs = result isa Tuple ? result : (result,)
-            for (j, output) in enumerate(outputs)
-                write_fixture(joinpath(dataset, "output_$(j - 1).pb"), output)
-            end
+            write_fixtures(dataset, "input", x)
+            write_fixtures(dataset, "output", reference(x))
             return dataset
         end
         script = joinpath(@__DIR__, "run_onnx.py")
