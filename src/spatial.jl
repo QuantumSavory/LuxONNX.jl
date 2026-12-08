@@ -2,6 +2,7 @@ spatial_axes(xs) = collect(reverse(xs))
 
 # ONNX lists all lower pads before all upper pads, in ONNX spatial axis order.
 function spatial_pads(pad, rank)
+    all(>=(0), pad) || throw(ArgumentError("ONNX spatial padding must be nonnegative"))
     if length(pad) == rank
         sides = spatial_axes(pad)
         return vcat(sides, sides)

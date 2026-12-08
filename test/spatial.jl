@@ -51,3 +51,11 @@ end
         @test compare(model, samples, ps, st)
     end
 end
+
+@testset "Negative spatial padding" begin
+    x = ones(Float32, 6, 1, 1)
+    for model in (Conv((2,), 1 => 1; pad=-1), MaxPool((2,); pad=-1))
+        ps, st = Lux.setup(Xoshiro(311), model)
+        @test_throws "nonnegative" export_onnx(tempname(), model, x, ps, st)
+    end
+end

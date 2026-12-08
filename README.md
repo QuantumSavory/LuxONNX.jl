@@ -28,8 +28,8 @@ batch)` becomes `[batch, channels, height, width]`. Single ports are named
 | --- | --- |
 | `Dense`, `Scale` | Optional bias and activation. Inputs and parameters share an element type. |
 | `Embedding` | One-dimensional vocabulary. Each index is an integer in `1:vocabulary_size`. |
-| `Conv` | Convolution or cross-correlation, groups, stride, dilation, asymmetric padding. |
-| `MaxPool`, `MeanPool` | Fixed windows. Mean pooling uses unit dilation. |
+| `Conv` | Convolution or cross-correlation, groups, stride, dilation, nonnegative asymmetric padding. |
+| `MaxPool`, `MeanPool` | Fixed windows and nonnegative padding. Mean pooling uses unit dilation. ONNX Runtime CPU requires each side of a pad to be smaller than its kernel dimension. |
 | `FlattenLayer()` | Flatten the feature dimensions and preserve the batch dimension. |
 | `BatchNorm` | Stored running statistics, optional affine parameters and activation. |
 | `Dropout`, `NoOpLayer` | Inference mode. |
