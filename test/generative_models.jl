@@ -10,3 +10,14 @@ import GenerativeModelProtocols as GMP
         model._ps[].predictor_network, model._st[].predictor_network;
         reference=x -> GMP.categorize(protocol, x))
 end
+
+@testset "Variational autoencoder decoding" begin
+    Random.seed!(29)
+    model = GMP.VariationalAutoencoder(5, 2, 1; hidden_layers=2, hidden_layer_size=7)
+    protocol = GMP.GenerativeModelProtocol(model; normalize_data=false)
+    latents = (randn(Float32, 2, 3), randn(Float32, 2, 3))
+
+    # With one latent layer, the supplied latent contains all of the sampling noise.
+    @test compare(only(model.decoders), latents, only(model._ps[].decoders), only(model._st[].decoders);
+        reference=z -> GMP.decode(protocol, z))
+end
