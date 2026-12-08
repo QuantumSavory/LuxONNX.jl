@@ -31,11 +31,12 @@ batch)` becomes `[batch, channels, height, width]`. Single ports are named
 | `Conv` | Convolution or cross-correlation, groups, stride, dilation, nonnegative asymmetric padding. |
 | `MaxPool`, `MeanPool` | Fixed windows and nonnegative padding. Mean pooling uses unit dilation. ONNX Runtime CPU requires each side of a pad to be smaller than its kernel dimension. |
 | `FlattenLayer()` | Flatten the feature dimensions and preserve the batch dimension. |
-| `BatchNorm` | Stored running statistics, optional affine parameters and activation. |
+| `BatchNorm` | Stored running statistics, optional affine parameters and activation. ONNX stores epsilon as Float32. |
 | `Dropout`, `NoOpLayer` | Inference mode. |
 | `Chain`, `SkipConnection`, `Parallel` | Sequential layers, additive residuals, parallel branches with addition or tuple output. |
 
 Supported activations are `identity`, `relu`, `tanh`, `sigmoid`, and `swish`.
+Convolution and batch normalization use the input precision for weights and stored statistics.
 Tensor types include Bool, signed and unsigned 8-, 16-, 32-, and 64-bit integers,
 Float16, BFloat16, Float32, Float64, ComplexF32, ComplexF64, and String.
 Each operator enforces its ONNX type constraints. For example, `Scale` supports

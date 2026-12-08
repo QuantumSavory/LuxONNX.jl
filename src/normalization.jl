@@ -5,7 +5,12 @@ function lower!(g, layer::Lux.BatchNorm, x::Value{T}, ps, st) where {T}
     bias = weight!(g, x, Bool(layer.affine) ? ps.bias : zeros(T, layer.chs))
     mean = weight!(g, x, st.running_mean)
     variance = weight!(g, x, st.running_var)
-    y = node!(g, "BatchNormalization", x, scale, bias, mean, variance; epsilon=T(layer.epsilon))
+    epsilon = T(layer.epsilon)
+    stored = Float32(epsilon)
+    if iszero(stored) != iszero(epsilon) || isfinite(stored) != isfinite(epsilon)
+        throw(ArgumentError("BatchNorm epsilon is outside the ONNX Float32 attribute range"))
+    end
+    y = node!(g, "BatchNormalization", x, scale, bias, mean, variance; epsilon=stored)
     return activation!(g, layer.activation, y)
 end
 

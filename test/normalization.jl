@@ -34,3 +34,11 @@ end
     x = ones(Float16, 2, 3)
     @test compare(layer, (x, -x), Lux.f16(ps), Lux.f16(st))
 end
+
+@testset "BatchNorm epsilon outside the ONNX attribute range" begin
+    for epsilon in (1e-60, 1e60)
+        layer = BatchNorm(2; epsilon)
+        ps, st = Lux.setup(Xoshiro(44), layer)
+        @test_throws "Float32 attribute" export_onnx(tempname(), layer, ones(2, 3), Lux.f64(ps), Lux.f64(st))
+    end
+end
