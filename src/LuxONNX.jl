@@ -33,6 +33,7 @@ end
 lower!(g, ::Lux.NoOpLayer, x, ps, st) = x
 include("layers.jl")
 include("containers.jl")
+include("normalization.jl")
 include("embedding.jl")
 include("spatial.jl")
 
