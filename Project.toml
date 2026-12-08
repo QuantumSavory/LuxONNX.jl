@@ -10,3 +10,6 @@ ONNXLowLevel = "26bbae53-793e-4dc4-8f6d-18bb7d98adf6"
 Lux = "1.33"
 ONNXLowLevel = "1"
 julia = "1.13"
+
+[workspace]
+projects = ["test"]
